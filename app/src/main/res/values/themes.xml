@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Sambhav Gallery</string>
+    <string name="app_name">Jharokha</string>
     <style name="Theme.Gallery" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/bg_light</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

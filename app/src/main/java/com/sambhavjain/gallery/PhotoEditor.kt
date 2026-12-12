@@ -90,7 +90,7 @@ fun PhotoEditorScreen(m: Media, nav: Nav) {
                         PhotoOps.saveJpeg(ctx, PhotoOps.render(full, p, withCrop = true, withOverlays = true), m.taken)
                     }
                     saving = false
-                    Host.toast(if (u != null) "Saved as a copy · Pictures/Sambhav Gallery" else "Save failed"); if (u != null) nav.pop()
+                    Host.toast(if (u != null) "Saved as a copy · Pictures/Jharokha" else "Save failed"); if (u != null) nav.pop()
                 } }, enabled = !saving && src != null, modifier = Modifier.padding(end = 8.dp)) { Text(if (saving) "Saving…" else "Save copy") }
             })
         // image area

@@ -99,7 +99,7 @@ fun Root(act: MainActivity) {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted = act.hasAccess(); if (granted) MediaRepo.refresh(act) }
     if (!granted) {
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            EmptyState(Icons.Outlined.PhotoLibrary, "Sambhav Gallery", "Access is needed to show your photos and videos. Everything stays on your phone; nothing goes online.")
+            EmptyState(Icons.Outlined.PhotoLibrary, "Jharokha", "Access is needed to show your photos and videos. Everything stays on your phone; nothing goes online.")
             Button({ ask.launch(perms) }) { Text("Allow access") }
             TextButton({ act.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${act.packageName}"))) }) { Text("Open app settings") }
         }

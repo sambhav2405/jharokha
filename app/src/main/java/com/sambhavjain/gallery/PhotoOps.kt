@@ -156,7 +156,7 @@ object PhotoOps {
         for (t in p.texts) { tp.color = t.color; tp.textSize = t.size * w; tp.setShadowLayer(t.size * w * 0.06f, 0f, 0f, 0x88000000.toInt()); c.drawText(t.text, t.x * w, t.y * h + tp.textSize / 3, tp) }
     }
 
-    fun saveJpeg(ctx: Context, bm: Bitmap, takenMs: Long, album: String = "Sambhav Gallery"): Uri? = try {
+    fun saveJpeg(ctx: Context, bm: Bitmap, takenMs: Long, album: String = "Jharokha"): Uri? = try {
         val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
         val cv = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "EDIT_$stamp.jpg"); put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")

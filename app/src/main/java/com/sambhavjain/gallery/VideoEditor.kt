@@ -108,7 +108,7 @@ fun VideoEditorScreen(m: Media, nav: Nav) {
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { saveVideo(ctx, outFile) }
                     progress = null
-                    Host.toast(if (ok) "Video saved · Movies/Sambhav Gallery" else "Save fail"); if (ok) nav.pop()
+                    Host.toast(if (ok) "Video saved · Movies/Jharokha" else "Save fail"); if (ok) nav.pop()
                 }
             }
             override fun onError(composition: Composition, exportResult: ExportResult, e: ExportException) { progress = null; error = "Export fail: ${e.errorCodeName}"; outFile.delete() }
@@ -157,7 +157,7 @@ fun VideoEditorScreen(m: Media, nav: Nav) {
 
 private fun saveVideo(ctx: Context, f: File): Boolean = try {
     val stamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.US).format(java.util.Date())
-    val cv = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "EDIT_$stamp.mp4"); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/Sambhav Gallery"); put(MediaStore.MediaColumns.IS_PENDING, 1) }
+    val cv = ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, "EDIT_$stamp.mp4"); put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4"); put(MediaStore.MediaColumns.RELATIVE_PATH, "Movies/Jharokha"); put(MediaStore.MediaColumns.IS_PENDING, 1) }
     val u = ctx.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, cv)!!
     f.inputStream().use { i -> ctx.contentResolver.openOutputStream(u)!!.use { o -> i.copyTo(o, 64 * 1024) } }
     ctx.contentResolver.update(u, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)

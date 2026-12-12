@@ -57,7 +57,7 @@ fun CollageScreen(nav: Nav) {
     }
     val prev = remember(bitmaps, layout, gap, bg) { if (bitmaps.isEmpty()) null else make(900) }
     Scaffold(topBar = { TopAppBar(title = { Text("Collage") }, navigationIcon = { IconButton({ nav.pop() }) { Icon(Icons.Default.ArrowBack, "Back") } },
-        actions = { Button({ saving = true; scope.launch { val u = withContext(Dispatchers.Default) { PhotoOps.saveJpeg(ctx, make(2400), 0L, "Sambhav Gallery") }; saving = false; Host.toast(if (u != null) "Collage saved" else "Save fail"); if (u != null) nav.pop() } }, enabled = !saving && prev != null, modifier = Modifier.padding(end = 8.dp)) { Text("Save") } }) }) { pad ->
+        actions = { Button({ saving = true; scope.launch { val u = withContext(Dispatchers.Default) { PhotoOps.saveJpeg(ctx, make(2400), 0L, "Jharokha") }; saving = false; Host.toast(if (u != null) "Collage saved" else "Save fail"); if (u != null) nav.pop() } }, enabled = !saving && prev != null, modifier = Modifier.padding(end = 8.dp)) { Text("Save") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(12.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { prev?.let { Image(it.asImageBitmap(), "Collage preview") } ?: CircularProgressIndicator() }
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { layouts.forEachIndexed { i, (r, c) -> ClayChip(layout == i, { layout = i }, { Text("$r × $c") }) } }
@@ -77,7 +77,7 @@ fun AboutScreen(nav: Nav) {
     @Composable fun B(t: String) = Text("• $t", Modifier.padding(vertical = 2.dp), fontSize = 14.sp)
     Scaffold(topBar = { TopAppBar(title = { Text("Settings & security") }, navigationIcon = { IconButton({ nav.pop() }) { Icon(Icons.Default.ArrowBack, "Back") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text("Sambhav Gallery  v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text("Jharokha  v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text("Your own private gallery. This app has no INTERNET permission at all: nothing ever goes online.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             H("Private folder: what it protects")
             B("Files are encrypted with AES-256-GCM in 1 MB chunks (large videos too). Original name, date and size exist only inside the encrypted index; files on disk have random names.")

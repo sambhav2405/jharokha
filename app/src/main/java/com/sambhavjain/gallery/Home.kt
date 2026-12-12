@@ -141,7 +141,7 @@ fun PhotosTab(nav: Nav, onCamera: () -> Unit) {
         }
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(title = { Text("Sambhav Gallery", fontWeight = FontWeight.ExtraBold, color = Clay.ink) }, actions = {
+        TopAppBar(title = { Text("Jharokha", fontWeight = FontWeight.ExtraBold, color = Clay.ink) }, actions = {
             IconButton({ nav.push(Route.Search) }) { Icon(Icons.Default.Search, "Search") }
             IconButton(onCamera) { Icon(Icons.Outlined.PhotoCamera, "Open camera") }
         }, colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent))

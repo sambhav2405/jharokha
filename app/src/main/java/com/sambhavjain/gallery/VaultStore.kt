@@ -189,9 +189,9 @@ object VaultStore {
      */
     fun restore(ctx: Context, mk: ByteArray, item: VItem, folder: String?, today: Boolean): Boolean {
         val base = if (item.video) "Movies/" else "Pictures/"
-        val wanted = if (folder != null) base + folder else item.path.trimEnd('/').ifEmpty { base + "Sambhav Restored" }
+        val wanted = if (folder != null) base + folder else item.path.trimEnd('/').ifEmpty { base + "Jharokha Restored" }
         // Android only lets an app write into some folders (not e.g. another app's own folder): fall back to a safe one
-        val dst = insertInto(ctx, item, wanted, today) ?: insertInto(ctx, item, base + "Sambhav Restored", today) ?: return false
+        val dst = insertInto(ctx, item, wanted, today) ?: insertInto(ctx, item, base + "Jharokha Restored", today) ?: return false
         return try {
             decryptStream(ctx, mk, item.id).use { i -> ctx.contentResolver.openOutputStream(dst)!!.use { o -> i.copyTo(o, 64 * 1024) } }
             val now = System.currentTimeMillis()

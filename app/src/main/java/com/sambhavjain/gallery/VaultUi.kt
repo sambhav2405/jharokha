@@ -310,7 +310,7 @@ fun VaultHome(nav: Nav) {
         view?.let { i -> VaultImagePager(items.filter { !it.video }.let { imgs -> imgs }, items[i].id) { view = null } }
         videoItem?.let { VaultVideoScreen(it) { videoItem = null } }
     }
-    if (manageAsk) Pop({ manageAsk = false }, title = { Text("Allow media management") }, text = { Text("So files you move to the vault disappear from the phone without a pop-up every time, allow Sambhav Gallery under Media management apps. Tap Open settings, then turn the switch on.") },
+    if (manageAsk) Pop({ manageAsk = false }, title = { Text("Allow media management") }, text = { Text("So files you move to the vault disappear from the phone without a pop-up every time, allow Jharokha under Media management apps. Tap Open settings, then turn the switch on.") },
         confirmButton = { TextButton({ manageAsk = false; ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_MANAGE_MEDIA, android.net.Uri.parse("package:" + ctx.packageName))) }) { Text("Open settings") } },
         dismissButton = { TextButton({ manageAsk = false; Prefs.put("manage_skip", true) }) { Text("Not now") } })
     if (restoreAsk) {
@@ -332,7 +332,7 @@ fun VaultHome(nav: Nav) {
                 if (!newFolder) {
                     ClayButton({ go(null, false) }, Modifier.fillMaxWidth()) { Text("Back to original folder") }
                     ClayButton({ newFolder = true }, Modifier.fillMaxWidth(), color = Clay.mint) { Text("Into a new folder") }
-                    Text("Files keep their original size and quality. If the original folder cannot be written to, they go to \"Sambhav Restored\".", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Files keep their original size and quality. If the original folder cannot be written to, they go to \"Jharokha Restored\".", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     OutlinedTextField(name, { name = it.replace("/", "") }, label = { Text("Folder name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     Row(verticalAlignment = Alignment.CenterVertically) { RadioButton(today, { today = true }); Text("Use today\u0027s date", Modifier.clickable { today = true }) }

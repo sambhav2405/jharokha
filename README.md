@@ -1,4 +1,4 @@
-# Sambhav Gallery
+# Jharokha
 
 A gallery app for Android with a PIN-protected private folder.
 
