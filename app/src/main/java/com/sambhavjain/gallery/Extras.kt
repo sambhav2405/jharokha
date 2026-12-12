@@ -78,6 +78,7 @@ fun AboutScreen(nav: Nav) {
     Scaffold(topBar = { TopAppBar(title = { Text("Settings & security") }, navigationIcon = { IconButton({ nav.pop() }) { Icon(Icons.Default.ArrowBack, "Back") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
             Text("Jharokha  v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Button({ ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://sambhav2405.github.io/apps/#gallery"))) }, Modifier.padding(vertical = 8.dp)) { Text("Check for update") }
             Text("Your own private gallery. This app has no INTERNET permission at all: nothing ever goes online.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             H("Private folder: what it protects")
             B("Files are encrypted with AES-256-GCM in 1 MB chunks (large videos too). Original name, date and size exist only inside the encrypted index; files on disk have random names.")
