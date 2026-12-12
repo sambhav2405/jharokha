@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- photo card -->
+    <path android:pathData="M30,30 h48 a6,6 0 0 1 6,6 v36 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-36 a6,6 0 0 1 6,-6z" android:fillColor="#FFFFFFFF" />
+    <!-- sky inside card -->
+    <path android:pathData="M30,34 h48 a2,2 0 0 1 2,2 v36 a2,2 0 0 1 -2,2 h-48 a2,2 0 0 1 -2,-2 v-36 a2,2 0 0 1 2,-2z" android:fillColor="#FFFFF0E6" />
+    <!-- sun -->
+    <path android:pathData="M64,45 m-6,0 a6,6 0 1 0 12,0 a6,6 0 1 0 -12,0" android:fillColor="#FFFFC857" />
+    <!-- mountains -->
+    <path android:pathData="M28,72 L44,52 L55,65 L62,57 L80,72 L80,72 a2,2 0 0 1 -2,2 h-48 a2,2 0 0 1 -2,-2z" android:fillColor="#FFE5573A" />
+    <path android:pathData="M28,72 L38,60 L49,74 h-19 a2,2 0 0 1 -2,-2z" android:fillColor="#FF22B59A" />
+</vector>

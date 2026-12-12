@@ -1,0 +1,9 @@
+-keep class ai.onnxruntime.** { *; }
+-keep class com.facesorter.core.** { *; }
+-dontwarn org.bouncycastle.**
+-dontwarn com.google.errorprone.annotations.**
+-dontwarn javax.annotation.**
+-dontwarn org.checkerframework.**
+-dontwarn com.google.api.client.**
+-dontwarn org.joda.time.**
+-assumenosideeffects class android.util.Log { *; }
