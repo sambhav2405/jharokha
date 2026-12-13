@@ -73,15 +73,14 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        Updater.check(this, "jharokha", "Jharokha.apk")
-        enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT), navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
+        enableEdgeToEdge(statusBarStyle = android.app.Activity.RESULT_OK.let { androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) }, navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         Host.launcher = { sender, done -> pendingDone = done; request.launch(IntentSenderRequest.Builder(sender).build()) }
         Host.toast = { t -> Toast.makeText(this, t, Toast.LENGTH_SHORT).show() }
         if (android.os.Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
         setContent { GalleryTheme { Root(this) } }
     }
 
-    override fun onResume() { super.onResume(); if (hasAccess()) { MediaRepo.refresh(this); kotlinx.coroutines.MainScope().launch { FaceLink.refresh(this@MainActivity) } } }
+    override fun onResume() { super.onResume(); Updater.check(this, "jharokha", "Jharokha.apk"); if (hasAccess()) { MediaRepo.refresh(this); kotlinx.coroutines.MainScope().launch { FaceLink.refresh(this@MainActivity) } } }
     override fun onDestroy() { Host.launcher = null; super.onDestroy() }
 
     fun hasAccess(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 33)
