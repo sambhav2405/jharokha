@@ -73,6 +73,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Updater.check(this, "jharokha", "Jharokha.apk")
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT), navigationBarStyle = androidx.activity.SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT))
         Host.launcher = { sender, done -> pendingDone = done; request.launch(IntentSenderRequest.Builder(sender).build()) }
         Host.toast = { t -> Toast.makeText(this, t, Toast.LENGTH_SHORT).show() }
