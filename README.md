@@ -2,11 +2,18 @@
 
 A gallery app for Android with a PIN-protected private folder.
 
+**[Download the APK](https://github.com/sambhav2405/jharokha/releases/latest)**
+
 ## Features
 - Photos, videos and albums, with photo and video editing
 - Recycle bin or permanent delete, and clean-up tools
 - Face albums
 - Private folder with encrypted files, opened by PIN or biometrics
+
+## Under the hood
+- Private folder files are encrypted with AES-256-GCM, streamed in 1 MB segments so large videos work
+- The key is protected by the PIN and the Android Keystore, with an optional recovery key
+- Android backup is turned off
 
 ## Built with
 Kotlin, Jetpack Compose, ONNX Runtime
