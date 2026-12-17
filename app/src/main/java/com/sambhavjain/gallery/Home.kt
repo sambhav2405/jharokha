@@ -44,6 +44,8 @@ sealed interface Route {
     data object Screenshots : Route
     data object Vault : Route
     data object VaultSettings : Route
+    data object Look : Route
+    data object Developer : Route
     data object About : Route
     data object Collage : Route
     data class Editor(val m: Media) : Route
@@ -330,6 +332,7 @@ fun MoreTab(nav: Nav) {
         item { Tile(Icons.Default.Screenshot, "Screenshots", "All screenshots in one place") { nav.push(Route.Screenshots) } }
         item { Tile(Icons.Outlined.Delete, "Recycle bin", "Restore or delete for good") { nav.push(Route.Trash) } }
         item { Tile(Icons.Default.GridView, "Collage", "Combine several photos into one") { nav.push(Route.Collage) } }
+        item { Tile(Icons.Default.Palette, "Look", "Bottom bar, colour, grid") { nav.push(Route.Look) } }
         item { Tile(Icons.Default.Security, "Settings & security", "About, privacy, what is protected") { nav.push(Route.About) } }
         item { Tile(Icons.Default.Lock, "Private folder", "Locked and encrypted") { nav.push(Route.Vault) } }
     }

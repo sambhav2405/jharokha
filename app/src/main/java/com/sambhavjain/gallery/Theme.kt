@@ -33,7 +33,7 @@ fun GalleryTheme(content: @Composable () -> Unit) {
     val scheme = when {
         Build.VERSION.SDK_INT >= 31 && Prefs.dynamicColor -> if (dark) dynamicLightColorScheme(ctx) else dynamicLightColorScheme(ctx)
         dark -> Dark
-        else -> Light
+        else -> Light.copy(primary = Look.accent)
     }
     MaterialTheme(colorScheme = scheme, shapes = Shapes(extraSmall = RoundedCornerShape(12.dp), small = RoundedCornerShape(18.dp), medium = RoundedCornerShape(24.dp), large = RoundedCornerShape(30.dp), extraLarge = RoundedCornerShape(36.dp)), content = content)
 }

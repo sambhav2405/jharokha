@@ -141,7 +141,7 @@ fun MediaGrid(
 @Composable
 private fun Cell(m: Media, px: Int, selected: Boolean, selecting: Boolean, fav: Boolean, onClick: () -> Unit, onLong: () -> Unit) {
     val desc = (if (m.isVideo) "Video " else "Photo ") + m.name + (if (selected) ", selected" else "")
-    Box(Modifier.aspectRatio(1f).padding(3.dp).clay(RoundedCornerShape(16.dp), Clay.card, 3.dp).clip(RoundedCornerShape(16.dp)).semantics { contentDescription = desc }) {
+    Box(Modifier.aspectRatio(1f).padding(Look.cellPad).clay(RoundedCornerShape(16.dp), Clay.card, 3.dp).clip(RoundedCornerShape(16.dp)).semantics { contentDescription = desc }) {
         val inset by androidx.compose.animation.core.animateDpAsState(if (selected) 9.dp else 0.dp, label = "sel")
         if (selected) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer))
         Thumbnail(m, px, Modifier.fillMaxSize().padding(inset).clip(RoundedCornerShape(inset)))

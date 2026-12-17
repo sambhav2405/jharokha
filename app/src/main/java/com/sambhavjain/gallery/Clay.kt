@@ -1,5 +1,6 @@
 package com.sambhavjain.gallery
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,7 +30,7 @@ import androidx.compose.ui.unit.sp
 object Clay {
     val cream = Color(0xFFFFF2EA)
     val card = Color(0xFFFFFAF6)
-    val coral = Color(0xFFF2674A)
+    val coral get() = Look.accent
     val coralLight = Color(0xFFFF9B7A)
     val mint = Color(0xFF22B59A)
     val butter = Color(0xFFFFC857)
@@ -66,20 +67,24 @@ fun ClayButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Bool
     }
 }
 
-/** Floating bottom bar: one puffy pill, the open tab is a coral bubble. */
+/** Bottom bar: tabs, order, labels and style come from Look. */
 @Composable
 fun ClayNavBar(tab: Int, onTab: (Int) -> Unit) {
-    val items = listOf(Triple("Photos", Icons.Outlined.PhotoLibrary, Icons.Filled.PhotoLibrary), Triple("Albums", Icons.Outlined.Folder, Icons.Filled.Folder),
-        Triple("Videos", Icons.Outlined.VideoLibrary, Icons.Filled.VideoLibrary), Triple("People", Icons.Outlined.Face, Icons.Filled.Face), Triple("More", Icons.Outlined.GridView, Icons.Filled.GridView))
-    Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Row(Modifier.fillMaxWidth().clay(RoundedCornerShape(34.dp), Clay.card, 14.dp).padding(6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            items.forEachIndexed { i, (t, o, f) ->
-                val on = tab == i
-                Column(Modifier.weight(1f).padding(horizontal = 2.dp).then(if (on) Modifier.clay(RoundedCornerShape(28.dp), Clay.coral, 8.dp) else Modifier)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTab(i) }.padding(vertical = 8.dp),
+    val items = Look.visible
+    val floating = Look.style == 0
+    val rowMod = if (floating) Modifier.fillMaxWidth().clay(RoundedCornerShape(34.dp), Clay.card, 14.dp).padding(6.dp)
+        else Modifier.fillMaxWidth().background(Clay.card).padding(horizontal = 6.dp, vertical = 4.dp)
+    Box(Modifier.fillMaxWidth().then(if (floating) Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp) else Modifier.background(Clay.card).navigationBarsPadding())) {
+        Row(rowMod, horizontalArrangement = Arrangement.SpaceBetween) {
+            items.forEach { t ->
+                val on = tab == t.id
+                val showLabel = Look.labels == 0 || (Look.labels == 1 && on)
+                val tint = if (on && floating) Color.White else if (on) Clay.coral else Color(0xFF8A6A5E)
+                Column(Modifier.weight(1f).padding(horizontal = 2.dp).then(if (on && floating) Modifier.clay(RoundedCornerShape(28.dp), Clay.coral, 8.dp) else Modifier)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onTab(t.id) }.padding(vertical = if (showLabel) 8.dp else 12.dp).animateContentSize(),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(if (on) f else o, t, tint = if (on) Color.White else Color(0xFF8A6A5E))
-                    Text(t, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = if (on) Color.White else Color(0xFF8A6A5E), maxLines = 1)
+                    Icon(if (on) t.on else t.off, t.label, tint = tint)
+                    if (showLabel) Text(t.label, fontSize = 11.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, color = tint, maxLines = 1)
                 }
             }
         }

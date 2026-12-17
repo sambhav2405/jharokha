@@ -80,7 +80,7 @@ class MainActivity : androidx.fragment.app.FragmentActivity() {
         setContent { GalleryTheme { Root(this) } }
     }
 
-    override fun onResume() { super.onResume(); Updater.check(this, "jharokha", "Jharokha.apk"); if (hasAccess()) { MediaRepo.refresh(this); kotlinx.coroutines.MainScope().launch { FaceLink.refresh(this@MainActivity) } } }
+    override fun onResume() { super.onResume(); if (hasAccess()) { MediaRepo.refresh(this); kotlinx.coroutines.MainScope().launch { FaceLink.refresh(this@MainActivity) } } }
     override fun onDestroy() { Host.launcher = null; super.onDestroy() }
 
     fun hasAccess(): Boolean = if (android.os.Build.VERSION.SDK_INT >= 33)
@@ -106,9 +106,12 @@ fun Root(act: MainActivity) {
         return
     }
     val nav = remember { Nav() }
-    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var tabSaved by rememberSaveable { mutableIntStateOf(0) }
+    val tab = if (Look.visible.any { it.id == tabSaved }) tabSaved else Look.visible.first().id
     val top = nav.stack.lastOrNull()
     BackHandler(top != null) { nav.pop() }
+    val homeTab = Look.visible.first().id
+    BackHandler(top == null && tab != homeTab) { tabSaved = homeTab }
     // leaving the private folder locks it, so the PIN / fingerprint is asked every time
     val inVault = nav.stack.any { it == Route.Vault || it == Route.VaultSettings }
     LaunchedEffect(inVault) { if (!inVault) { VaultSession.pendingImport = null; VaultSession.lock() } }
@@ -117,7 +120,7 @@ fun Root(act: MainActivity) {
     Box(Modifier.fillMaxSize()) {
         // home (stays composed under any screen, so scroll positions survive)
         Scaffold(containerColor = MaterialTheme.colorScheme.background, bottomBar = {
-            ClayNavBar(tab) { tab = it }
+            ClayNavBar(tab) { tabSaved = it }
         }) { pad ->
             Box(Modifier.padding(bottom = pad.calculateBottomPadding())) {
                 androidx.compose.animation.Crossfade(tab, animationSpec = androidx.compose.animation.core.tween(220), label = "tab") { t -> when (t) {
@@ -162,6 +165,8 @@ fun Screen(r: Route, nav: Nav, act: MainActivity) {
         Route.Vault -> VaultRoot(nav)
         Route.VaultSettings -> VaultSettingsScreen(nav)
         Route.About -> AboutScreen(nav)
+        Route.Look -> LookScreen(nav)
+        Route.Developer -> DeveloperScreen(nav)
         Route.Collage -> CollageScreen(nav)
         is Route.Editor -> if (r.m.isVideo) VideoEditorScreen(r.m, nav) else PhotoEditorScreen(r.m, nav)
         is Route.VideoEditor -> VideoEditorScreen(r.m, nav)

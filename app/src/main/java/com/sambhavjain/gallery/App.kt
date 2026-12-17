@@ -23,6 +23,7 @@ class App : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         Prefs.init(this)
+        Look.init()
         Favs.init(this)
         SafetyShrink.clean(this)
         val h = Handler(Looper.getMainLooper())

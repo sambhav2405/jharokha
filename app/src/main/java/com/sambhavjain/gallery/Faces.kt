@@ -27,6 +27,7 @@ import coil.compose.AsyncImage
 import com.facesorter.core.FaceEngine
 import com.facesorter.core.FaceGrouper
 import com.facesorter.core.Rgb
+import com.facesorter.core.Tidy
 import kotlinx.coroutines.*
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
@@ -148,14 +149,45 @@ object OwnFaces {
                         }
                         synchronized(this@OwnFaces) { done.add(m.id) }
                         progress = (i + 1) to todo.size
-                        if (++sinceSave >= 400) { sinceSave = 0; commitFresh(app, fresh); save(app); FaceLink.refresh(app) }
+                        if (++sinceSave >= 400) { sinceSave = 0; commitFresh(app, fresh); mergeSimilar(); save(app); FaceLink.refresh(app) }
                     }
-                    commitFresh(app, fresh); save(app)
+                    commitFresh(app, fresh); mergeSimilar(); save(app)
                 }
             } catch (_: CancellationException) {
             } catch (_: Throwable) {
             } finally { scanning = false; FaceLink.refresh(app) }
         }
+    }
+
+    /**
+     * One person often ends up as two albums (sunglasses, angle, age). Albums whose faces are clearly alike are joined,
+     * unless the two were seen together in a photo (two faces in one photo are two people) or carry different names.
+     */
+    @Synchronized private fun mergeSimilar(): Int {
+        if (persons.size < 2) return 0
+        val named = { p: P -> !p.name.startsWith("Person ") }
+        val infos = persons.map { Tidy.Info(it.id, it.centroid, listOf(it.centroid), it.ids.size, (if (named(it)) 10_000_000 else 0) + it.ids.size) }
+        val byId = persons.associateBy { it.id }
+        val plan = Tidy.plan(infos, blocked = { x, y ->
+            val a = byId.getValue(x); val b = byId.getValue(y)
+            if (named(a) && named(b) && !a.name.equals(b.name, true)) true
+            else {
+                val (small, large) = if (a.ids.size <= b.ids.size) a to b else b to a
+                small.ids.count { it in large.ids } > maxOf(1, small.ids.size * 3 / 100)
+            }
+        })
+        var removed = 0
+        for (group in plan.merges) {
+            val keep = byId.getValue(group.first())
+            for (id in group.drop(1)) {
+                val other = byId.getValue(id)
+                for (k in 0 until 512) keep.sum[k] += other.sum[k]
+                keep.ids.addAll(other.ids)
+                persons.remove(other); removed++
+            }
+            keep.centroid = FaceEngine.l2(keep.sum)
+        }
+        return removed
     }
 
     private fun commitFresh(ctx: Context, g: FaceGrouper) {

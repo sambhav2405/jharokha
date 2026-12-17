@@ -8,6 +8,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -73,14 +74,24 @@ fun CollageScreen(nav: Nav) {
 fun AboutScreen(nav: Nav) {
     val ctx = LocalContext.current
     var dyn by remember { mutableStateOf(Prefs.dynamicColor) }
-    @Composable fun H(t: String) = Text(t, Modifier.padding(top = 16.dp, bottom = 4.dp), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-    @Composable fun B(t: String) = Text("• $t", Modifier.padding(vertical = 2.dp), fontSize = 14.sp)
+    @Composable fun B(t: String) = Text("• $t", Modifier.padding(vertical = 3.dp), fontSize = 14.sp)
+    @Composable fun Sec(title: String, content: @Composable ColumnScope.() -> Unit) {
+        var open by remember { mutableStateOf(false) }
+        Column(Modifier.fillMaxWidth().padding(vertical = 5.dp).clay(RoundedCornerShape(22.dp), Clay.card, 4.dp)) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                Icon(if (open) Icons.Default.ExpandLess else Icons.Default.ExpandMore, if (open) "Collapse" else "Expand")
+            }
+            androidx.compose.animation.AnimatedVisibility(open) { Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { content() } }
+        }
+    }
     Scaffold(topBar = { TopAppBar(title = { Text("Settings & security") }, navigationIcon = { IconButton({ nav.pop() }) { Icon(Icons.Default.ArrowBack, "Back") } }) }) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text("Jharokha  v${BuildConfig.VERSION_NAME}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            Button({ (ctx as? android.app.Activity)?.let { Updater.check(it, "jharokha", "Jharokha.apk", byHand = true) } }, Modifier.padding(vertical = 8.dp)) { Text("Check for update") }
-            Text("Your own private gallery. Internet is used only to check GitHub for app updates; your photos and vault never leave your phone.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            H("Private folder: what it protects")
+            Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clay(RoundedCornerShape(22.dp), Clay.card, 4.dp).clickable { nav.push(Route.Developer) }.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Developer & updates · v${BuildConfig.VERSION_NAME}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Default.ChevronRight, null)
+            }
+            Sec("Private folder: what it protects") {
             B("Files are encrypted with AES-256-GCM in 1 MB chunks (large videos too). Original name, date and size exist only inside the encrypted index; files on disk have random names.")
             B("The master key is locked three ways: your PIN (Argon2id, 128 MB memory, 4 rounds) sealed inside the phone's hardware key (${VaultCrypto.hardwareLevel()}); optional fingerprint (hardware key, needed on every use); optional recovery key.")
             B("The PIN layer sits inside the hardware key, so copying the vault files elsewhere does not let anyone guess the PIN.")
@@ -89,16 +100,19 @@ fun AboutScreen(nav: Nav) {
             B("Wrong PINs add a growing wait (30 s, 1 min, 5 min, 15 min, 1 hour, 6 hours). Optional: erase the vault after a set number of wrong PINs (off by default).")
             B("Backup is off (allowBackup=false) and cloud/device transfer exclude everything. No component is exported except the launcher.")
             B("Auto-lock: when the app goes to the background or the screen turns off (after the time you choose).")
-            H("Kya NAHI bachata (sach)")
+            }
+            Sec("What it cannot protect (honest)") {
             B("On a rooted phone, or if malware gets admin control while the vault is open, the key is in memory and can be read.")
             B("If you forget the PIN and lose the recovery key, the files are gone for good. Nobody can bring them back.")
             B("Someone looking at your screen or photographing it: this app cannot stop that.")
             B("The original is deleted from the gallery after the system confirmation. Secure wiping of old flash blocks cannot be guaranteed, so the Recycle bin is not used for this (a copy would stay there for 30 days).")
             B("EXIF inside a photo (location, camera) stays inside the encrypted file as it is (nothing is visible outside); we do not change it, so quality is not affected.")
             B("Root/debugger detection is only a warning, not a guarantee.")
-            H("Face Orbit link")
+            }
+            Sec("Face Orbit link") {
             B("Face Orbit shares only people's names and photo ids behind a signature-level permission (com.sambhavjain.faceorbit.permission.READ_PEOPLE). Only an app signed with the same key can read it. Nothing goes online.")
             B("Status: ${FaceLink.orbitState}")
+            }
             Spacer(Modifier.height(16.dp))
             OutlinedButton({ OwnFaces.forget(ctx); Host.toast("Local face data removed") }) { Text("Remove this app's face data") }
         }
@@ -116,4 +130,29 @@ fun Pop(onDismissRequest: () -> Unit, title: (@Composable () -> Unit)? = null, t
         text = text, confirmButton = confirmButton, dismissButton = dismissButton,
         textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DeveloperScreen(nav: Nav) {
+    val ctx = LocalContext.current
+    val mail = "jainsambhav877@gmail.com"
+    fun open(u: String) { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u))) } catch (_: Throwable) { Host.toast("No app to open this") } }
+    @Composable fun Row1(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, sub: String, onClick: () -> Unit) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp).clay(RoundedCornerShape(22.dp), Clay.card, 4.dp).clickable(onClick = onClick).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.primary); Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) { Text(title, fontWeight = FontWeight.SemiBold); Text(sub, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+    Scaffold(topBar = { TopAppBar(title = { Text("Developer") }, navigationIcon = { IconButton({ nav.pop() }) { Icon(Icons.Default.ArrowBack, "Back") } }) }) { pad ->
+        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
+            Text("Jharokha", fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            Text("Version ${BuildConfig.VERSION_NAME} · Made by Sambhav Jain", Modifier.padding(bottom = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row1(Icons.Default.SystemUpdate, "Check for update", "Uses the internet only when you tap") { (ctx as? android.app.Activity)?.let { Updater.check(it, "jharokha", "Jharokha.apk", byHand = true) } }
+            Row1(Icons.Default.Email, "Contact", mail) { open("mailto:$mail?subject=Jharokha") }
+            Row1(Icons.Default.Language, "All my apps", "sambhav2405.github.io/apps") { open("https://sambhav2405.github.io/apps/") }
+            Row1(Icons.Default.Code, "Source code", "github.com/sambhav2405/jharokha") { open("https://github.com/sambhav2405/jharokha") }
+            Text("Built with Jetpack Compose and Coil. Your photos and private folder never go online.", Modifier.padding(top = 14.dp), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
