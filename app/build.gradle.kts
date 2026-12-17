@@ -13,8 +13,8 @@ android {
         applicationId = "com.sambhavjain.gallery"
         minSdk = 29
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.9"
+        versionCode = 15
+        versionName = "1.10"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
     // same upload key as Face Orbit (needed for the signature-level permission link). Never print or commit it.

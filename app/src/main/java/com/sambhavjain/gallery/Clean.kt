@@ -35,7 +35,7 @@ class Feat(val hash: Long, val blur: Float, val lum: Float)
 
 /** Looks at small thumbnails only (fast), keeps the results in a cache file so the next scan only sees new photos. */
 object Analyzer {
-    private val cache = HashMap<Long, Feat>()
+    private val cache = java.util.concurrent.ConcurrentHashMap<Long, Feat>()
     private var loaded = false
     var running by mutableStateOf(false); private set
     var progress by mutableStateOf(0 to 0); private set
