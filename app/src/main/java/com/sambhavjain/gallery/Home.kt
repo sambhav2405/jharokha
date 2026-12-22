@@ -46,6 +46,7 @@ sealed interface Route {
     data object VaultSettings : Route
     data object Look : Route
     data object Developer : Route
+    data object Duplicates : Route
     data object About : Route
     data object Collage : Route
     data class Editor(val m: Media) : Route
@@ -327,6 +328,7 @@ fun MoreTab(nav: Nav) {
         item { Text("Tools", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold) }
         item { Tile(Icons.Default.CleaningServices, "Quick organise", "All clean-up suggestions in one place") { nav.push(Route.Organise) } }
         item { Tile(Icons.Default.DeleteSweep, "Remove junk", "Screenshots, blurry, dark, forwards, duplicates") { nav.push(Route.Junk) } }
+        item { Tile(Icons.Default.ContentCopy, "Same copies", "Identical photos and videos, keep one") { nav.push(Route.Duplicates) } }
         item { Tile(Icons.Default.Compare, "Similar photos", "Near-identical photos, keep the best") { nav.push(Route.Similar) } }
         item { Tile(Icons.Default.VideoLibrary, "Large videos", "Biggest videos, free up space") { nav.push(Route.LargeVideos) } }
         item { Tile(Icons.Default.Screenshot, "Screenshots", "All screenshots in one place") { nav.push(Route.Screenshots) } }

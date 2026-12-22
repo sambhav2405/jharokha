@@ -125,7 +125,8 @@ object SafetyCopy {
                 old?.let { cr.delete(it.first, null, null) }
                 cr.update(fresh, ContentValues().apply { put(MediaStore.MediaColumns.DISPLAY_NAME, n) }, null, null)
             }
-            for ((key, v) in have) if (key.startsWith("data/") && key.removeSuffix(".new") !in want) cr.delete(v.first, null, null)
+            // anything else in our folder is a leftover: old files, half-written ones and "name (1)" copies
+            for ((key, v) in existing(ctx, base)) if (key !in want && key != "vault.hdr" && key != "index.bin") cr.delete(v.first, null, null)
             true
         } catch (_: Throwable) { false }
     }

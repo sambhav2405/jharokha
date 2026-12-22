@@ -159,6 +159,7 @@ fun Screen(r: Route, nav: Nav, act: MainActivity) {
         Route.Trash -> TrashScreen(nav)
         Route.Organise -> OrganiseScreen(nav)
         Route.Junk -> JunkScreen(nav)
+        Route.Duplicates -> JunkScreen(nav, 4)
         Route.Similar -> SimilarScreen(nav)
         Route.LargeVideos -> LargeVideosScreen(nav)
         Route.Screenshots -> ScreenshotsScreen(nav)

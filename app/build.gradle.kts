@@ -6,6 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val isPlayStore = (project.findProperty("playStore")?.toString()?.toBoolean() == true)
+
 android {
     namespace = "com.sambhavjain.gallery"
     compileSdk = 36
@@ -13,9 +15,10 @@ android {
         applicationId = "com.sambhavjain.gallery"
         minSdk = 29
         targetSdk = 36
-        versionCode = 15
-        versionName = "1.10"
+        versionCode = 16
+        versionName = "1.11"
         ndk { abiFilters += listOf("arm64-v8a") }
+        buildConfigField("boolean", "IS_PLAY", isPlayStore.toString())
     }
     // same upload key as Face Orbit (needed for the signature-level permission link). Never print or commit it.
     val keys = Properties().apply { rootProject.file("keystore.properties").takeIf { it.exists() }?.inputStream()?.use { load(it) } }
@@ -27,6 +30,11 @@ android {
                 keyAlias = keys.getProperty("keyAlias")
                 keyPassword = keys.getProperty("keyPassword")
             }
+        }
+    }
+    sourceSets {
+        if (isPlayStore) {
+            getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
         }
     }
     buildTypes {

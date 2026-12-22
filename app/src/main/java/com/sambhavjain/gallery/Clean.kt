@@ -171,13 +171,13 @@ fun LargeVideosScreen(nav: Nav) {
 }
 
 @Composable
-fun JunkScreen(nav: Nav) {
+fun JunkScreen(nav: Nav, start: Int = 0) {
     val ctx = LocalContext.current
     val all by MediaRepo.items.collectAsState()
     val v = Analyzer.version
-    var cat by remember { mutableIntStateOf(0) }
+    var cat by remember { mutableIntStateOf(start) }
     var dups by remember { mutableStateOf<List<List<Media>>?>(null) }
-    LaunchedEffect(all) { dups = Junk.duplicates(ctx, all.filter { !it.isVideo }) }
+    LaunchedEffect(all) { dups = Junk.duplicates(ctx, all) }
     val lists = remember(all, v, dups) { listOf(
         all.filter { it.isScreenshot },
         all.filter { Junk.blurry(it) },
@@ -242,7 +242,7 @@ fun OrganiseScreen(nav: Nav) {
     val v = Analyzer.version
     LaunchedEffect(Unit) { Analyzer.run(ctx) }
     var dupCount by remember { mutableStateOf<Pair<Int, Long>?>(null) }
-    LaunchedEffect(all) { val d = Junk.duplicates(ctx, all.filter { !it.isVideo }).flatMap { it.drop(1) }; dupCount = d.size to d.sumOf { it.size } }
+    LaunchedEffect(all) { val d = Junk.duplicates(ctx, all).flatMap { it.drop(1) }; dupCount = d.size to d.sumOf { it.size } }
     data class Row(val icon: androidx.compose.ui.graphics.vector.ImageVector, val title: String, val count: Int, val size: Long, val route: Route)
     val shots = all.filter { it.isScreenshot }
     val blurry = remember(all, v) { all.filter { Junk.blurry(it) } }

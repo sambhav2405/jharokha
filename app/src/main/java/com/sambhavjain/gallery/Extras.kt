@@ -148,7 +148,7 @@ fun DeveloperScreen(nav: Nav) {
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
             Text("Jharokha", fontWeight = FontWeight.Bold, fontSize = 24.sp)
             Text("Version ${BuildConfig.VERSION_NAME} · Made by Sambhav Jain", Modifier.padding(bottom = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row1(Icons.Default.SystemUpdate, "Check for update", "Uses the internet only when you tap") { (ctx as? android.app.Activity)?.let { Updater.check(it, "jharokha", "Jharokha.apk", byHand = true) } }
+            if (!BuildConfig.IS_PLAY) Row1(Icons.Default.SystemUpdate, "Check for update", "Uses the internet only when you tap") { (ctx as? android.app.Activity)?.let { Updater.check(it, "jharokha", "Jharokha.apk", byHand = true) } }
             Row1(Icons.Default.Email, "Contact", mail) { open("mailto:$mail?subject=Jharokha") }
             Row1(Icons.Default.Language, "All my apps", "sambhav2405.github.io/apps") { open("https://sambhav2405.github.io/apps/") }
             Row1(Icons.Default.Code, "Source code", "github.com/sambhav2405/jharokha") { open("https://github.com/sambhav2405/jharokha") }

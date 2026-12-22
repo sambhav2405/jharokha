@@ -39,6 +39,9 @@ import kotlinx.coroutines.*
 import javax.crypto.Cipher
 import javax.crypto.spec.GCMParameterSpec
 
+/** Hide/unhide jobs keep running even if the screen that started them is closed. */
+private val vaultJobs = MainScope()
+
 /** Blocks screenshots and hides the screen in recents while a vault screen is shown. */
 @Composable
 fun SecureScreen(content: @Composable () -> Unit) {
@@ -242,7 +245,6 @@ fun VaultHome(nav: Nav) {
     var sel by remember { mutableStateOf(emptySet<String>()) }
     var view by remember { mutableStateOf<Int?>(null) }
     var videoItem by remember { mutableStateOf<VItem?>(null) }
-    var importing by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
     var manageAsk by remember { mutableStateOf(android.os.Build.VERSION.SDK_INT >= 31 && !android.provider.MediaStore.canManageMedia(ctx) && !Prefs.bool("manage_skip", false)) }
     var safetyAsk by remember { mutableStateOf(items.isNotEmpty() && SafetyCopy.folder(ctx) == null && !Prefs.bool("safety_no_" + VaultCrypto.slot, false)) }
@@ -252,15 +254,34 @@ fun VaultHome(nav: Nav) {
     val gs = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     var resetPin by remember { mutableStateOf(pendingResetPin) }
 
+    var extras by remember { mutableStateOf<List<String>?>(null) }
+    fun findCopies() {
+        if (VaultSession.job != null) return
+        val mk = VaultSession.key()?.copyOf() ?: return
+        VaultSession.job = "Checking …"
+        vaultJobs.launch {
+            try { extras = withContext(Dispatchers.IO) { VaultStore.duplicates(ctx, mk) { i, n -> VaultSession.job = "Checking $i / $n …" } }; if (extras?.isEmpty() == true) Host.toast("No same copies found") }
+            finally { mk.fill(0); VaultSession.job = null }
+        }
+    }
     fun doImport(list: List<Media>) {
         if (list.isEmpty()) return
-        scope.launch {
+        if (VaultSession.job != null) { Host.toast("Please wait, still working"); return }
+        val mk = VaultSession.key()?.copyOf() ?: return      // own copy: auto-lock must not break a job half way
+        VaultSession.job = "Encrypting 1 / ${list.size} …"
+        vaultJobs.launch {
             val done = ArrayList<Media>()
-            withContext(Dispatchers.IO) {
-                val mk = VaultSession.key() ?: return@withContext
-                list.forEachIndexed { i, m -> importing = i to list.size; if (VaultStore.importOne(ctx, m, mk) != null) done.add(m) }
-            }
-            importing = null; VaultSession.refresh(ctx)
+            val slot = VaultCrypto.slot
+            try {
+                withContext(Dispatchers.IO) {
+                    for ((i, m) in list.withIndex()) {
+                        if (VaultCrypto.slot != slot) break
+                        VaultSession.job = "Encrypting ${i + 1} / ${list.size} …"
+                        if (VaultStore.importOne(ctx, m, mk) != null) done.add(m)
+                    }
+                }
+            } finally { mk.fill(0); VaultSession.job = null }
+            VaultSession.refresh(ctx)
             Host.toast("${done.size} of ${list.size} moved to Private folder")
             if (done.isNotEmpty()) { Hidden.add(ctx, done.map { it.id }); Ops.deleteForever(ctx, done) { ok -> Host.toast(if (ok) "Originals deleted from the phone" else "Originals are hidden but still on the phone. Delete them from the Private folder screen.") } }
         }
@@ -284,6 +305,7 @@ fun VaultHome(nav: Nav) {
                         IconButton({ confirmRemove = true }) { Icon(Icons.Default.DeleteForever, "Delete from vault") }
                     } else {
                         IconButton({ nav.push(Route.Picker("Add to vault", "Encrypt", { picked -> nav.pop(); VaultSession.pendingImport = picked })) }) { Icon(Icons.Default.Add, "Add files") }
+                        IconButton({ findCopies() }) { Icon(Icons.Default.ContentCopy, "Remove same copies") }
                         IconButton({ VaultSession.lock() }) { Icon(Icons.Default.LockOpen, "Lock now") }
                         IconButton({ nav.push(Route.VaultSettings) }) { Icon(Icons.Default.Settings, "Vault settings") }
                     }
@@ -291,7 +313,8 @@ fun VaultHome(nav: Nav) {
             VaultCrypto.environmentWarnings(ctx).forEach { Text("⚠ $it", Modifier.padding(horizontal = 16.dp), color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
             val rootView = androidx.compose.ui.platform.LocalView.current
             val busyText = SafetyCopy.status
-            DisposableEffect(busyText != null) { rootView.keepScreenOn = busyText != null; onDispose { rootView.keepScreenOn = false } }
+            val working = busyText != null || VaultSession.job != null
+            DisposableEffect(working) { rootView.keepScreenOn = working; onDispose { rootView.keepScreenOn = false } }
             busyText?.let { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(it, Modifier.padding(horizontal = 16.dp, vertical = 4.dp), fontSize = 12.sp) }
             if (items.isEmpty()) EmptyState(Icons.Default.Lock, "Your private folder is empty", "Select photos or videos and choose Move to Private folder, or tap +.")
             else LazyVerticalGrid(GridCells.Fixed(3), state = gs, horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.selectGestures(items, gs, scope, { sel.isNotEmpty() }, { p -> gs.layoutInfo.visibleItemsInfo.firstOrNull { i -> p.x >= i.offset.x && p.x < i.offset.x + i.size.width && p.y >= i.offset.y && p.y < i.offset.y + i.size.height }?.index?.takeIf { it < items.size } }, { k -> val vi = items[k]; if (sel.isNotEmpty()) sel = if (vi.id in sel) sel - vi.id else sel + vi.id else if (vi.video) videoItem = vi else view = k }, { k -> sel = sel + items[k].id })) {
@@ -305,8 +328,8 @@ fun VaultHome(nav: Nav) {
                 }
             }
         }
-        importing?.let { (a, b) -> Surface(Modifier.align(Alignment.Center), shape = RoundedCornerShape(20.dp), tonalElevation = 8.dp, shadowElevation = 8.dp) {
-            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Spacer(Modifier.height(10.dp)); Text("Encrypting ${a + 1} / $b …") } } }
+        VaultSession.job?.let { t -> Surface(Modifier.align(Alignment.Center), shape = RoundedCornerShape(20.dp), tonalElevation = 8.dp, shadowElevation = 8.dp) {
+            Column(Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) { CircularProgressIndicator(); Spacer(Modifier.height(10.dp)); Text(t) } } }
         view?.let { i -> VaultImagePager(items.filter { !it.video }.let { imgs -> imgs }, items[i].id) { view = null } }
         videoItem?.let { VaultVideoScreen(it) { videoItem = null } }
     }
@@ -320,10 +343,23 @@ fun VaultHome(nav: Nav) {
         fun go(folder: String?, stamp: Boolean) {
             restoreAsk = false
             val chosen = items.filter { it.id in sel }; sel = emptySet()
-            scope.launch {
-                val n = withContext(Dispatchers.IO) { val mk = VaultSession.key() ?: return@withContext 0; chosen.count { VaultStore.restore(ctx, mk, it, folder, stamp) } }
+            if (VaultSession.job != null) { Host.toast("Please wait, still working"); return }
+            val mk = VaultSession.key()?.copyOf() ?: return
+            VaultSession.job = "Unhiding 1 / ${chosen.size} …"
+            vaultJobs.launch {
+                var n = 0
+                val slot = VaultCrypto.slot
+                try {
+                    withContext(Dispatchers.IO) {
+                        for ((i, v) in chosen.withIndex()) {
+                            if (VaultCrypto.slot != slot) break
+                            VaultSession.job = "Unhiding ${i + 1} / ${chosen.size} …"
+                            if (VaultStore.restore(ctx, mk, v, folder, stamp)) n++
+                        }
+                    }
+                } finally { mk.fill(0); VaultSession.job = null }
                 VaultSession.refresh(ctx); MediaRepo.refresh(ctx)
-                Host.toast("$n of ${chosen.size} moved back to the gallery")
+                Host.toast(if (n == chosen.size) "$n moved back to the gallery" else "$n of ${chosen.size} moved back. The rest are still safe in the private folder.")
             }
         }
         ModalBottomSheet({ restoreAsk = false }, containerColor = Clay.cream, shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)) {
@@ -350,6 +386,9 @@ fun VaultHome(nav: Nav) {
     if (confirmRemove) Pop({ confirmRemove = false }, title = { Text("Delete from vault?") }, text = { Text("${sel.size} files will be deleted forever. This cannot be undone.") },
         confirmButton = { TextButton({ confirmRemove = false; val ids = sel; sel = emptySet(); scope.launch(Dispatchers.IO) { VaultStore.remove(ctx, VaultSession.key()!!, ids); withContext(Dispatchers.Main) { VaultSession.refresh(ctx) } } }) { Text("Delete") } },
         dismissButton = { TextButton({ confirmRemove = false }) { Text("Cancel") } })
+    extras?.takeIf { it.isNotEmpty() }?.let { ids -> Pop({ extras = null }, title = { Text("Delete ${ids.size} extra copies?") }, text = { Text("One copy of every file stays. This cannot be undone.") },
+        confirmButton = { TextButton({ extras = null; scope.launch { withContext(Dispatchers.IO) { VaultSession.key()?.let { VaultStore.remove(ctx, it, ids) } }; VaultSession.refresh(ctx); Host.toast("${ids.size} extra copies removed") } }) { Text("Delete") } },
+        dismissButton = { TextButton({ extras = null }) { Text("Cancel") } }) }
     if (resetPin) { pendingResetPin = false; ChangePinDialog(ctx, requireOld = false) { resetPin = false } }
 }
 

@@ -42,7 +42,7 @@ import java.nio.channels.SeekableByteChannel
 import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 
-class VItem(val id: String, val name: String, val mime: String, val video: Boolean, val taken: Long, val size: Long, val w: Int, val h: Int, val dur: Long, val added: Long, val path: String = "")
+class VItem(val id: String, val name: String, val mime: String, val video: Boolean, val taken: Long, val size: Long, val w: Int, val h: Int, val dur: Long, val added: Long, val path: String = "", val hash: String = "")
 
 /** The unlocked state lives only here, in memory. lock() wipes the key. */
 object VaultSession {
@@ -55,6 +55,8 @@ object VaultSession {
     private val lockRunnable = Runnable { lock() }
 
     fun key(): ByteArray? = mk
+    /** Text of the running hide/unhide job, null when idle. */
+    var job by mutableStateOf<String?>(null)
     fun unlock(ctx: Context, key: ByteArray) {
         app = ctx.applicationContext
         mk = key.copyOf(); key.fill(0)
@@ -88,7 +90,7 @@ object VaultStore {
     private fun parseIndex(f: File, mk: ByteArray): List<VItem> {
         val arr = JSONArray(String(VaultCrypto.open(VaultCrypto.softKey(VaultCrypto.sub(mk, "index")), f.readBytes(), "sg-index".toByteArray())))
         return List(arr.length()) { i -> arr.getJSONObject(i).let { o ->
-            VItem(o.getString("id"), o.getString("n"), o.getString("m"), o.getBoolean("v"), o.getLong("t"), o.getLong("s"), o.getInt("w"), o.getInt("h"), o.getLong("d"), o.getLong("a"), o.optString("p"))
+            VItem(o.getString("id"), o.getString("n"), o.getString("m"), o.getBoolean("v"), o.getLong("t"), o.getLong("s"), o.getInt("w"), o.getInt("h"), o.getLong("d"), o.getLong("a"), o.optString("p"), o.optString("h"))
         } }.sortedByDescending { it.added }
     }
     /** Throws if an index exists but cannot be read, so a damaged file is never overwritten with an empty list. */
@@ -101,21 +103,23 @@ object VaultStore {
 
     private fun saveIndex(ctx: Context, mk: ByteArray, list: List<VItem>) {
         val arr = JSONArray()
-        for (v in list) arr.put(JSONObject().put("id", v.id).put("n", v.name).put("m", v.mime).put("v", v.video).put("t", v.taken).put("s", v.size).put("w", v.w).put("h", v.h).put("d", v.dur).put("a", v.added).put("p", v.path))
+        for (v in list) arr.put(JSONObject().put("id", v.id).put("n", v.name).put("m", v.mime).put("v", v.video).put("t", v.taken).put("s", v.size).put("w", v.w).put("h", v.h).put("d", v.dur).put("a", v.added).put("p", v.path).put("h", v.hash))
         val cur = indexFile(ctx)
         if (cur.exists() && runCatching { parseIndex(cur, mk) }.isSuccess) cur.copyTo(File(cur.parentFile, "index.bak"), overwrite = true)
         VaultCrypto.atomicWrite(indexFile(ctx), VaultCrypto.seal(VaultCrypto.softKey(VaultCrypto.sub(mk, "index")), arr.toString().toByteArray(), "sg-index".toByteArray(), soft = true))
     }
 
     /** Encrypts one file into the vault and verifies it by decrypting again. Returns null on any failure (original stays untouched). */
-    fun importOne(ctx: Context, m: Media, mk: ByteArray): VItem? {
+    @Synchronized fun importOne(ctx: Context, m: Media, mk: ByteArray): VItem? {
         val id = hex(VaultCrypto.random(16))
         val aad = id.toByteArray()
         val tmp = File(dir(ctx), "$id.tmp"); val dst = binFile(ctx, id)
         try {
             val st = streaming(mk)
             val md = MessageDigest.getInstance("SHA-256"); var total = 0L
-            val ins = ctx.contentResolver.openInputStream(m.uri) ?: return null
+            // without this Android blanks the location inside photos, so the vault copy would not be the true original
+            val source = try { ctx.contentResolver.openInputStream(MediaStore.setRequireOriginal(m.uri)) } catch (_: Throwable) { null }
+            val ins = source ?: ctx.contentResolver.openInputStream(m.uri) ?: return null
             ins.use { i -> st.newEncryptingStream(FileOutputStream(tmp), aad).use { o ->
                 val buf = ByteArray(64 * 1024)
                 while (true) { val n = i.read(buf); if (n < 0) break; md.update(buf, 0, n); o.write(buf, 0, n); total += n }
@@ -125,7 +129,11 @@ object VaultStore {
                 val buf = ByteArray(64 * 1024)
                 while (true) { val n = i.read(buf); if (n < 0) break; md2.update(buf, 0, n); total2 += n }
             }
-            if (total != total2 || !md.digest().contentEquals(md2.digest())) { wipe(tmp); return null }
+            val sum = md.digest()
+            if (total == 0L || total != total2 || !sum.contentEquals(md2.digest())) { tmp.delete(); return null }
+            val hash = hex(sum)
+            val now = readIndex(ctx, mk)
+            now.firstOrNull { it.size == total && sameContent(ctx, mk, it, hash) }?.let { tmp.delete(); return it }
             if (!tmp.renameTo(dst)) { wipe(tmp); return null }
             // encrypted thumbnail
             try {
@@ -133,10 +141,35 @@ object VaultStore {
                 val bo = java.io.ByteArrayOutputStream(); bmp.compress(Bitmap.CompressFormat.JPEG, 80, bo); bmp.recycle()
                 File(dir(ctx), "$id.t").writeBytes(VaultCrypto.seal(VaultCrypto.softKey(VaultCrypto.sub(mk, "thumb")), bo.toByteArray(), aad, soft = true))
             } catch (_: Throwable) {}
-            val item = VItem(id, m.name, m.mime, m.isVideo, m.taken, total, m.w, m.h, m.duration, System.currentTimeMillis(), m.path)
-            saveIndex(ctx, mk, readIndex(ctx, mk) + item)
+            val item = VItem(id, m.name, m.mime, m.isVideo, m.taken, total, m.w, m.h, m.duration, System.currentTimeMillis(), m.path, hash)
+            saveIndex(ctx, mk, now + item)
             return item
         } catch (_: Throwable) { wipe(tmp); wipe(dst); return null }
+    }
+
+    private fun digest(i: InputStream): String = i.use {
+        val md = MessageDigest.getInstance("SHA-256"); val b = ByteArray(256 * 1024)
+        while (true) { val n = it.read(b); if (n < 0) break; md.update(b, 0, n) }
+        hex(md.digest())
+    }
+    /** True only if the stored file really decrypts to this content (a damaged copy never counts as "already there"). */
+    private fun sameContent(ctx: Context, mk: ByteArray, v: VItem, hash: String) =
+        (v.hash.isEmpty() || v.hash == hash) && runCatching { digest(decryptStream(ctx, mk, v.id)) == hash }.getOrDefault(false)
+
+    /** Ids of extra copies of identical content; the oldest copy of each is kept. Unreadable files are never listed. */
+    fun duplicates(ctx: Context, mk: ByteArray, progress: (Int, Int) -> Unit): List<String> {
+        val groups = loadIndex(ctx, mk).groupBy { it.size }.values.filter { it.size > 1 }
+        val total = groups.sumOf { it.size }; var done = 0
+        val extra = ArrayList<String>()
+        for (g in groups) {
+            val seen = HashSet<String>()
+            for (v in g.sortedBy { it.added }) {
+                progress(++done, total)
+                val h = runCatching { digest(decryptStream(ctx, mk, v.id)) }.getOrNull() ?: continue
+                if (!seen.add(h)) extra.add(v.id)
+            }
+        }
+        return extra
     }
 
     fun decryptStream(ctx: Context, mk: ByteArray, id: String): InputStream = streaming(mk).newDecryptingStream(FileInputStream(binFile(ctx, id)), id.toByteArray())
@@ -178,9 +211,10 @@ object VaultStore {
         bmp
     } catch (_: Throwable) { null }
 
-    fun remove(ctx: Context, mk: ByteArray, ids: Collection<String>) {
-        for (id in ids) { wipe(binFile(ctx, id)); wipe(File(dir(ctx), "$id.t")) }
+    @Synchronized fun remove(ctx: Context, mk: ByteArray, ids: Collection<String>, overwrite: Boolean = true) {
+        // index first: a crash in between leaves an unused file behind, never a listed item without its file
         saveIndex(ctx, mk, readIndex(ctx, mk).filter { it.id !in ids })
+        for (id in ids) for (f in listOf(binFile(ctx, id), File(dir(ctx), "$id.t"))) if (overwrite) wipe(f) else f.delete()
     }
 
     /**
@@ -193,7 +227,11 @@ object VaultStore {
         // Android only lets an app write into some folders (not e.g. another app's own folder): fall back to a safe one
         val dst = insertInto(ctx, item, wanted, today) ?: insertInto(ctx, item, base + "Jharokha Restored", today) ?: return false
         return try {
-            decryptStream(ctx, mk, item.id).use { i -> ctx.contentResolver.openOutputStream(dst)!!.use { o -> i.copyTo(o, 64 * 1024) } }
+            val md = MessageDigest.getInstance("SHA-256")
+            java.security.DigestInputStream(decryptStream(ctx, mk, item.id), md).use { i -> ctx.contentResolver.openOutputStream(dst)!!.use { o -> i.copyTo(o, 256 * 1024) } }
+            val hash = hex(md.digest())
+            // the file in the gallery is read back; the vault copy is removed only if it is byte for byte the same
+            check(digest(ctx.contentResolver.openInputStream(dst)!!) == hash) { "copy differs" }
             val now = System.currentTimeMillis()
             if (today && !item.video) try {
                 ctx.contentResolver.openFileDescriptor(dst, "rw")!!.use { fd ->
@@ -202,7 +240,14 @@ object VaultStore {
                     e.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, s); e.setAttribute(ExifInterface.TAG_DATETIME, s); e.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, s)
                     e.saveAttributes()
                 }
-            } catch (_: Throwable) {}
+                val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                ctx.contentResolver.openInputStream(dst)!!.use { BitmapFactory.decodeStream(it, null, o) }
+                check(o.outWidth > 0) { "date edit broke the file" }
+            } catch (_: Throwable) {
+                // changing the date is not worth a damaged photo: put the exact original bytes back
+                decryptStream(ctx, mk, item.id).use { i -> ctx.contentResolver.openOutputStream(dst, "wt")!!.use { o -> i.copyTo(o, 256 * 1024) } }
+                check(digest(ctx.contentResolver.openInputStream(dst)!!) == hash) { "copy differs" }
+            }
             ctx.contentResolver.update(dst, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
             if (!today && item.taken > 0) try {
                 // photos without a camera date would otherwise jump to today
@@ -210,7 +255,7 @@ object VaultStore {
                     if (c.moveToFirst()) { val p = c.getString(0); if (File(p).setLastModified(item.taken)) android.media.MediaScannerConnection.scanFile(ctx, arrayOf(p), null, null) }
                 }
             } catch (_: Throwable) {}
-            remove(ctx, mk, listOf(item.id)); true
+            remove(ctx, mk, listOf(item.id), overwrite = false); true
         } catch (_: Throwable) { try { ctx.contentResolver.delete(dst, null, null) } catch (_: Throwable) {}; false }
     }
     private fun insertInto(ctx: Context, item: VItem, rel: String, today: Boolean): Uri? = try {
